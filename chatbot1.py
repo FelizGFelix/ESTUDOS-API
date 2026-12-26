@@ -1,8 +1,17 @@
 from openai import OpenAI
 from dotenv import load_dotenv
 import os
+import speech_recognition as sr
+import pyttsx3
+
+r = sr.Recognizer()
+text_speech = pyttsx3.init()
 
 load_dotenv()
+
+def limpar():
+    command = 'cls' if os.name == 'nt' else 'clear'
+    os.system(command)
 
 chave_api = os.getenv("APIKEY")
 
@@ -10,7 +19,6 @@ client = OpenAI(
     api_key=chave_api,
     base_url="https://api.groq.com/openai/v1"
 )
-
 
 class Chat():
     def __init__(self):
@@ -36,8 +44,40 @@ class Chat():
 BATEPAPO = Chat()
 
 while True:
-    texto = input("\n-> ")
+    escolha = int(input("1 - FALAR POR TEXTO\n2 - FALAR POR VOZ\n-> "))
 
-    resposta = BATEPAPO.enviar_mensagem(texto)
+    if escolha == 1:
+        limpar()
+        while True:
+            texto = input("\n-> ")
 
-    print(resposta)
+            resposta = BATEPAPO.enviar_mensagem(texto)
+            print(resposta)
+
+    elif escolha == 2:
+        limpar()
+        while True:
+
+            with sr.Microphone() as source:
+                print("Diga algo")
+                audio = r.listen(source)
+
+            try:
+                texto = r.recognize_google(audio, language="pt-BR")
+                print(f"Você disse: {texto}")
+
+            except sr.UnknownValueError:
+                print("Não pude te ouvir")
+                continue
+
+            except sr.RequestError as e:
+                print(f"Erro ao chamar Google Speech Recognition service {e}")
+                texto = input("\n-> ")
+
+            if texto == "parar":
+                break
+
+            resposta = BATEPAPO.enviar_mensagem(texto)
+            print(resposta)
+            text_speech.say(resposta)
+            text_speech.runAndWait()
